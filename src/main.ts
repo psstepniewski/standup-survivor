@@ -1,27 +1,34 @@
 import './style.css';
+import { loadSprites } from './assets';
+import { Game } from './game';
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
 const ctx = canvas.getContext('2d')!;
+const game = new Game();
 
 function resize() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   canvas.width = Math.floor(window.innerWidth * dpr);
   canvas.height = Math.floor(window.innerHeight * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  draw();
+  ctx.imageSmoothingQuality = 'high';
+  game.resize(window.innerWidth, window.innerHeight);
 }
 
-function draw() {
-  const w = window.innerWidth;
-  const h = window.innerHeight;
-  ctx.fillStyle = '#231c28';
-  ctx.fillRect(0, 0, w, h);
-  ctx.fillStyle = '#fdf8ef';
-  ctx.font = '48px "Lilita One", sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('Standup Survivor', w / 2, h / 2);
+let last = performance.now();
+function frame(now: number) {
+  // clamp dt so a background tab doesn't teleport everything
+  const dt = Math.min((now - last) / 1000, 1 / 20);
+  last = now;
+  game.update(dt);
+  game.draw(ctx);
+  requestAnimationFrame(frame);
 }
 
 window.addEventListener('resize', resize);
 resize();
-document.fonts?.ready.then(draw);
+
+loadSprites().then(() => {
+  last = performance.now();
+  requestAnimationFrame(frame);
+});
