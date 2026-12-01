@@ -6,6 +6,10 @@ export class Player {
   y = 0;
   radius = 18;
   speed = 220;
+  maxFocus = 100;
+  focus = 100;
+  /** Seconds of invulnerability left after a hit. */
+  invuln = 0;
   facingLeft = false;
   moving = false;
   walkTime = 0;
@@ -18,22 +22,34 @@ export class Player {
     if (dir.x < 0) this.facingLeft = true;
     if (dir.x > 0) this.facingLeft = false;
     if (this.moving) this.walkTime += dt;
+    this.invuln = Math.max(0, this.invuln - dt);
+  }
+
+  /** Returns true if the hit landed. */
+  hit(amount: number): boolean {
+    if (this.invuln > 0) return false;
+    this.focus = Math.max(0, this.focus - amount);
+    this.invuln = 0.6;
+    return true;
   }
 
   draw(ctx: CanvasRenderingContext2D, camX: number, camY: number) {
     const sx = this.x - camX;
     const sy = this.y - camY;
-    // shadow
     ctx.fillStyle = 'rgba(35, 28, 40, 0.25)';
     ctx.beginPath();
     ctx.ellipse(sx, sy, 18, 6, 0, 0, Math.PI * 2);
     ctx.fill();
+
+    // blink while invulnerable
+    if (this.invuln > 0 && Math.floor(this.invuln * 20) % 2 === 0) return;
 
     const bob = this.moving ? Math.sin(this.walkTime * 14) : 0;
     // source art faces right
     drawSprite(ctx, sprites.player, sx, sy - Math.abs(bob) * 3, 72, {
       flip: this.facingLeft,
       tilt: bob * 0.06,
+      flash: this.invuln > 0.45,
     });
   }
 }

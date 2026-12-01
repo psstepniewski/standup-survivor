@@ -39,3 +39,76 @@ html, body {
   place-items: center;
   padding: 16px;
 }
+
+#overlay.active {
+  pointer-events: auto;
+  background: rgba(35, 28, 40, 0.55);
+  backdrop-filter: blur(2px);
+}
+
+.panel {
+  width: min(520px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  background: var(--paper);
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+  box-shadow: 0 8px 0 var(--ink);
+  padding: 28px 24px 24px;
+  text-align: center;
+  animation: pop 0.25s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+.panel h1, .panel h2 {
+  font-family: var(--display);
+  font-weight: 400;
+  margin: 0 0 8px;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+.panel h1 { font-size: clamp(36px, 8vw, 56px); }
+.panel h2 { font-size: clamp(28px, 6vw, 38px); }
+.panel p { margin: 6px 0; font-weight: 600; line-height: 1.45; }
+.panel .sub { opacity: 0.7; }
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
+  margin-top: 22px;
+}
+
+.btn {
+  font: 400 20px var(--display);
+  color: var(--ink);
+  background: #fff;
+  border: 3px solid var(--ink);
+  border-radius: 12px;
+  padding: 10px 20px;
+  box-shadow: 0 4px 0 var(--ink);
+  cursor: pointer;
+  transition: transform 0.08s, box-shadow 0.08s;
+}
+.btn:hover { transform: translateY(-1px); }
+.btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+.btn:focus-visible { outline: 3px solid var(--slack); outline-offset: 3px; }
+.btn.primary { background: var(--accent); color: #fff; }
+.btn kbd {
+  font: 800 12px var(--body);
+  background: rgba(35, 28, 40, 0.15);
+  border-radius: 5px;
+  padding: 2px 6px;
+  margin-left: 6px;
+  vertical-align: 2px;
+}
+
+@keyframes pop {
+  from { transform: scale(0.85); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel { animation: none; }
+}
