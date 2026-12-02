@@ -1,7 +1,7 @@
 import { drawSprite, sprites, type SpriteName } from './assets';
 import { rand } from './math';
 
-export type EnemyKind = 'ping' | 'meeting' | 'colleague';
+export type EnemyKind = 'ping' | 'meeting' | 'colleague' | 'ticket' | 'subtask' | 'incident';
 
 export interface EnemyDef {
   sprite: SpriteName;
@@ -18,16 +18,22 @@ export interface EnemyDef {
   color: string;
   /** Sprites with text on them (badge, clock) must not be mirrored. */
   noFlip?: boolean;
+  /** Elites get a pulsing glow and a health bar. */
+  elite?: boolean;
 }
 
 export const ENEMIES: Record<EnemyKind, EnemyDef> = {
   ping: { sprite: 'ping', height: 40, radius: 15, speed: 125, hp: 8, damage: 6, xp: 1, color: '#8a5ae0', noFlip: true },
   colleague: { sprite: 'colleague', height: 62, radius: 18, speed: 165, hp: 18, damage: 9, xp: 2, color: '#f5c63c' },
   meeting: { sprite: 'meeting', height: 70, radius: 26, speed: 55, hp: 45, damage: 14, xp: 3, color: '#3f8f4f', noFlip: true },
+  ticket: { sprite: 'ticket', height: 52, radius: 22, speed: 80, hp: 34, damage: 10, xp: 2, color: '#2f6fd6' },
+  subtask: { sprite: 'ticket', height: 28, radius: 12, speed: 150, hp: 7, damage: 5, xp: 1, color: '#2f6fd6' },
+  incident: { sprite: 'incident', height: 84, radius: 28, speed: 92, hp: 300, damage: 22, xp: 8, color: '#e8513a', elite: true },
 };
 
 export class Enemy {
   hp: number;
+  maxHp: number;
   dead = false;
   flash = 0;
   phase = rand(0, Math.PI * 2);
@@ -38,8 +44,10 @@ export class Enemy {
     public def: EnemyDef,
     public x: number,
     public y: number,
+    hpMul = 1,
   ) {
-    this.hp = def.hp;
+    this.hp = Math.round(def.hp * hpMul);
+    this.maxHp = this.hp;
   }
 
   update(dt: number, tx: number, ty: number) {
@@ -60,12 +68,27 @@ export class Enemy {
     ctx.beginPath();
     ctx.ellipse(sx, sy, this.def.radius, this.def.radius * 0.35, 0, 0, Math.PI * 2);
     ctx.fill();
+    if (this.def.elite) {
+      const glow = 0.35 + Math.sin(this.phase * 0.7) * 0.15;
+      ctx.fillStyle = `rgba(232, 81, 58, ${glow})`;
+      ctx.beginPath();
+      ctx.ellipse(sx, sy, this.def.radius * 1.6, this.def.radius * 0.6, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
     const bob = Math.sin(this.phase);
     drawSprite(ctx, sprites[this.def.sprite], sx, sy - Math.abs(bob) * 2.5, this.def.height, {
       flip: this.facingLeft && !this.def.noFlip,
       tilt: bob * 0.05,
       flash: this.flash > 0,
     });
+    if (this.def.elite && this.hp < this.maxHp) {
+      const w = 56;
+      const top = sy - this.def.height - 14;
+      ctx.fillStyle = 'rgba(35, 28, 40, 0.7)';
+      ctx.fillRect(sx - w / 2, top, w, 7);
+      ctx.fillStyle = '#e8513a';
+      ctx.fillRect(sx - w / 2 + 1, top + 1, (w - 2) * (this.hp / this.maxHp), 5);
+    }
   }
 }
 

@@ -1,8 +1,9 @@
+import { Director } from './clock';
 import { Enemy, ENEMIES, separate, spawnPoint, type EnemyKind } from './enemies';
 import { drawFloor } from './floor';
 import { Fx } from './fx';
 import { drawHud } from './hud';
-import { pick, rand } from './math';
+import { rand } from './math';
 import { drawPickup, type Pickup } from './pickups';
 import { Player } from './player';
 import { rollChoices, upgradeById, type UpgradeDef } from './upgrades';
@@ -30,7 +31,8 @@ export class Game {
   width = 0;
   height = 0;
   elapsed = 0;
-  spawnTimer = 0;
+  director = new Director();
+  toasts: { text: string; life: number }[] = [];
   shake = 0;
 
   resize(w: number, h: number) {
@@ -38,10 +40,24 @@ export class Game {
     this.height = h;
   }
 
-  spawn(kind: EnemyKind) {
+  spawn(kind: EnemyKind, at?: { x: number; y: number }) {
     if (this.enemies.length >= MAX_ENEMIES) return;
-    const p = spawnPoint(this.player.x, this.player.y, this.width, this.height);
-    this.enemies.push(new Enemy(kind, ENEMIES[kind], p.x, p.y));
+    const p = at ?? spawnPoint(this.player.x, this.player.y, this.width, this.height);
+    this.enemies.push(new Enemy(kind, ENEMIES[kind], p.x, p.y, Director.hpMul(this.elapsed)));
+  }
+
+  /** Surrounds the player with a circle of enemies. */
+  spawnRing(kind: EnemyKind, count: number) {
+    const r = Math.hypot(this.width, this.height) / 2 + 40;
+    const offset = rand(0, Math.PI * 2);
+    for (let i = 0; i < count; i++) {
+      const a = offset + (i / count) * Math.PI * 2;
+      this.spawn(kind, { x: this.player.x + Math.cos(a) * r, y: this.player.y + Math.sin(a) * r });
+    }
+  }
+
+  toast(text: string) {
+    this.toasts.push({ text, life: 3.2 });
   }
 
   weapon<T extends Weapon>(id: string): T | undefined {
@@ -62,6 +78,13 @@ export class Game {
     this.kills[e.kind] = (this.kills[e.kind] ?? 0) + 1;
     this.fx.burst(e.x, e.y - e.def.height / 2, e.def.color, 12);
     this.pickups.push({ x: e.x, y: e.y - 10, value: e.def.xp, attracted: false, age: 0 });
+    if (e.kind === 'ticket') {
+      // closing a ticket just reveals its subtasks
+      for (let i = 0; i < 3; i++) {
+        const a = (i / 3) * Math.PI * 2;
+        this.spawn('subtask', { x: e.x + Math.cos(a) * 24, y: e.y + Math.sin(a) * 24 });
+      }
+    }
   }
 
   gainXp(amount: number) {
@@ -103,12 +126,9 @@ export class Game {
     const p = this.player;
     p.update(dt);
 
-    this.spawnTimer -= dt;
-    if (this.spawnTimer <= 0) {
-      this.spawnTimer = Math.max(0.25, 1.2 - this.elapsed / 60);
-      const pool: EnemyKind[] = ['ping', 'ping', 'ping', 'colleague', 'meeting'];
-      this.spawn(pick(pool));
-    }
+    this.director.update(dt, this);
+    for (const t of this.toasts) t.life -= dt;
+    this.toasts = this.toasts.filter((t) => t.life > 0);
 
     for (const w of this.weapons) w.update(dt, this);
     this.updateProjectiles(dt);
