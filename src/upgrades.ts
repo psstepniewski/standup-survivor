@@ -1,6 +1,6 @@
 import type { Game } from './game';
 import { ICONS } from './icons';
-import { Decline } from './weapons';
+import { Anc, Async, Decline, Dnd, type Weapon } from './weapons';
 
 export interface UpgradeDef {
   id: string;
@@ -12,6 +12,15 @@ export interface UpgradeDef {
   /** Description of what the *next* level gives. */
   describe: (nextLevel: number) => string;
   apply: (game: Game, level: number) => void;
+}
+
+/** Adds the weapon on first pick, then just bumps its level. */
+function weaponUpgrade(make: () => Weapon) {
+  return (g: Game, level: number) => {
+    const probe = make();
+    const w = g.weapon(probe.id) ?? (g.weapons.push(probe), probe);
+    w.level = level;
+  };
 }
 
 export const UPGRADES: UpgradeDef[] = [
@@ -28,10 +37,34 @@ export const UPGRADES: UpgradeDef[] = [
         4: 'Pieczątka przebija jednego wroga.',
         5: 'Trzy pieczątki. Kalendarz jest pusty.',
       })[l] ?? '',
-    apply: (g, l) => {
-      const w = g.weapons.find((x) => x instanceof Decline);
-      if (w) w.level = l;
-    },
+    apply: weaponUpgrade(() => new Decline()),
+  },
+  {
+    id: 'anc',
+    name: 'Słuchawki z ANC',
+    icon: ICONS.anc,
+    kind: 'weapon',
+    maxLevel: 5,
+    describe: (l) => (l === 1 ? 'Strefa ciszy wokół ciebie rani wszystko, co podejdzie.' : 'Większa strefa ciszy i więcej obrażeń.'),
+    apply: weaponUpgrade(() => new Anc()),
+  },
+  {
+    id: 'dnd',
+    name: 'Do Not Disturb',
+    icon: ICONS.dnd,
+    kind: 'weapon',
+    maxLevel: 5,
+    describe: (l) => (l === 1 ? 'Blokuje jedno trafienie, potem ładuje się 8 sekund.' : 'Status ładuje się szybciej.'),
+    apply: weaponUpgrade(() => new Dnd()),
+  },
+  {
+    id: 'async',
+    name: 'Odpiszę asynchronicznie',
+    icon: ICONS.async,
+    kind: 'weapon',
+    maxLevel: 5,
+    describe: (l) => (l === 1 ? 'Mail, który odbija się między trzema wrogami.' : 'Mocniejszy mail, odbija się o jednego wroga więcej.'),
+    apply: weaponUpgrade(() => new Async()),
   },
   {
     id: 'keyboard',
@@ -59,6 +92,27 @@ export const UPGRADES: UpgradeDef[] = [
     maxLevel: 3,
     describe: () => 'Story pointy przyciągasz z 50% większej odległości.',
     apply: (g) => (g.player.magnet *= 1.5),
+  },
+  {
+    id: 'coffee',
+    name: 'Kawa z ekspresu',
+    icon: ICONS.coffee,
+    kind: 'passive',
+    maxLevel: 5,
+    describe: () => '+8% szybkości ruchu i powolna regeneracja Focusu.',
+    apply: (g) => {
+      g.player.speed *= 1.08;
+      g.player.regen += 0.5;
+    },
+  },
+  {
+    id: 'monitor',
+    name: 'Drugi monitor',
+    icon: ICONS.monitor,
+    kind: 'passive',
+    maxLevel: 3,
+    describe: () => '+20% zasięgu strefy ciszy i rozmiaru pocisków.',
+    apply: (g) => (g.player.areaMul += 0.2),
   },
   {
     id: 'vacation',

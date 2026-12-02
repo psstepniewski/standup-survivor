@@ -20,6 +20,10 @@ export class Player {
   magnet = 90;
   damageMul = 1;
   cooldownMul = 1;
+  /** Radius multiplier for auras and projectiles. */
+  areaMul = 1;
+  /** Focus regained per second. */
+  regen = 0;
 
   get xpToNext() {
     return 5 + this.level * 4 + Math.floor(this.level ** 1.6);
@@ -34,6 +38,7 @@ export class Player {
     if (dir.x > 0) this.facingLeft = false;
     if (this.moving) this.walkTime += dt;
     this.invuln = Math.max(0, this.invuln - dt);
+    this.focus = Math.min(this.maxFocus, this.focus + this.regen * dt);
   }
 
   /** Returns true if the hit landed. */

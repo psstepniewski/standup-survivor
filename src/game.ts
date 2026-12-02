@@ -6,7 +6,7 @@ import { pick, rand } from './math';
 import { drawPickup, type Pickup } from './pickups';
 import { Player } from './player';
 import { rollChoices, upgradeById, type UpgradeDef } from './upgrades';
-import { Decline, drawProjectile, type Projectile } from './weapons';
+import { bodyY, Decline, Dnd, drawProjectile, retarget, type Projectile, type Weapon } from './weapons';
 
 const MAX_ENEMIES = 320;
 
@@ -22,7 +22,7 @@ export class Game {
   levels: Record<string, number> = { decline: 1 };
   choices: UpgradeDef[] = [];
   pendingLevels = 0;
-  weapons = [new Decline()];
+  weapons: Weapon[] = [new Decline()];
   fx = new Fx();
   kills: Record<string, number> = {};
   camX = 0;
@@ -44,12 +44,16 @@ export class Game {
     this.enemies.push(new Enemy(kind, ENEMIES[kind], p.x, p.y));
   }
 
-  damageEnemy(e: Enemy, amount: number) {
+  weapon<T extends Weapon>(id: string): T | undefined {
+    return this.weapons.find((w) => w.id === id) as T | undefined;
+  }
+
+  damageEnemy(e: Enemy, amount: number, showNumber = true) {
     if (e.dead) return;
-    const dmg = Math.round(amount);
+    const dmg = Math.max(1, Math.round(amount));
     e.hp -= dmg;
     e.flash = 0.08;
-    this.fx.text(e.x, e.y - e.def.height, String(dmg));
+    if (showNumber) this.fx.text(e.x, e.y - e.def.height, String(dmg));
     if (e.hp <= 0) this.kill(e);
   }
 
@@ -116,8 +120,16 @@ export class Game {
       const reach = p.radius + e.def.radius * 0.8;
       const dx = e.x - p.x;
       const dy = e.y - p.y;
-      if (dx * dx + dy * dy < reach * reach && p.hit(e.def.damage)) {
-        this.shake = 0.25;
+      if (dx * dx + dy * dy < reach * reach && p.invuln <= 0) {
+        const dnd = this.weapon<Dnd>('dnd');
+        if (dnd?.ready) {
+          dnd.consume(this);
+          p.invuln = 0.6;
+          this.fx.text(p.x, p.y - 90, 'Nie przeszkadzać!', '#ffb3a6');
+        } else {
+          p.hit(e.def.damage);
+          this.shake = 0.25;
+        }
         // shove the attacker back a little so hits don't chain instantly
         const d = Math.hypot(dx, dy) || 1;
         e.x += (dx / d) * 40;
@@ -144,12 +156,11 @@ export class Game {
       pr.life -= dt;
       for (const e of this.enemies) {
         if (e.dead || pr.hit.has(e) || pr.life <= 0) continue;
-        // enemies' bodies sit above their feet, so test against the body centre
-        const ey = e.y - e.def.height * 0.45;
         const r = pr.radius + e.def.radius;
-        if ((e.x - pr.x) ** 2 + (ey - pr.y) ** 2 > r * r) continue;
+        if ((e.x - pr.x) ** 2 + (bodyY(e) - pr.y) ** 2 > r * r) continue;
         pr.hit.add(e);
         this.damageEnemy(e, pr.damage);
+        if (retarget(this, pr)) break;
         if (pr.pierce-- <= 0) pr.life = 0;
       }
     }
@@ -185,6 +196,7 @@ export class Game {
     }
     drawFloor(ctx, this.camX, this.camY, this.width, this.height);
     for (const k of this.pickups) drawPickup(ctx, k, this.camX, this.camY);
+    for (const w of this.weapons) w.drawUnder?.(ctx, this);
 
     // painter's order: things lower on screen are drawn on top
     const actors: { y: number; draw: () => void }[] = this.enemies.map((e) => ({
@@ -195,6 +207,7 @@ export class Game {
     actors.sort((a, b) => a.y - b.y);
     for (const a of actors) a.draw();
 
+    for (const w of this.weapons) w.drawOver?.(ctx, this);
     for (const pr of this.projectiles) drawProjectile(ctx, pr, this.camX, this.camY);
     this.fx.draw(ctx, this.camX, this.camY);
     ctx.restore();
