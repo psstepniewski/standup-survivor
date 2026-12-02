@@ -14,12 +14,14 @@ export interface EnemyDef {
   damage: number;
   /** Story points dropped (Fibonacci, obviously). */
   xp: number;
+  /** Particle colour when it pops. */
+  color: string;
 }
 
 export const ENEMIES: Record<EnemyKind, EnemyDef> = {
-  ping: { sprite: 'ping', height: 40, radius: 15, speed: 125, hp: 8, damage: 6, xp: 1 },
-  colleague: { sprite: 'colleague', height: 62, radius: 18, speed: 165, hp: 18, damage: 9, xp: 2 },
-  meeting: { sprite: 'meeting', height: 70, radius: 26, speed: 55, hp: 45, damage: 14, xp: 3 },
+  ping: { sprite: 'ping', height: 40, radius: 15, speed: 125, hp: 8, damage: 6, xp: 1, color: '#8a5ae0' },
+  colleague: { sprite: 'colleague', height: 62, radius: 18, speed: 165, hp: 18, damage: 9, xp: 2, color: '#f5c63c' },
+  meeting: { sprite: 'meeting', height: 70, radius: 26, speed: 55, hp: 45, damage: 14, xp: 3, color: '#3f8f4f' },
 };
 
 export class Enemy {
