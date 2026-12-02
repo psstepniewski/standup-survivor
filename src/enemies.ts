@@ -16,12 +16,14 @@ export interface EnemyDef {
   xp: number;
   /** Particle colour when it pops. */
   color: string;
+  /** Sprites with text on them (badge, clock) must not be mirrored. */
+  noFlip?: boolean;
 }
 
 export const ENEMIES: Record<EnemyKind, EnemyDef> = {
-  ping: { sprite: 'ping', height: 40, radius: 15, speed: 125, hp: 8, damage: 6, xp: 1, color: '#8a5ae0' },
+  ping: { sprite: 'ping', height: 40, radius: 15, speed: 125, hp: 8, damage: 6, xp: 1, color: '#8a5ae0', noFlip: true },
   colleague: { sprite: 'colleague', height: 62, radius: 18, speed: 165, hp: 18, damage: 9, xp: 2, color: '#f5c63c' },
-  meeting: { sprite: 'meeting', height: 70, radius: 26, speed: 55, hp: 45, damage: 14, xp: 3, color: '#3f8f4f' },
+  meeting: { sprite: 'meeting', height: 70, radius: 26, speed: 55, hp: 45, damage: 14, xp: 3, color: '#3f8f4f', noFlip: true },
 };
 
 export class Enemy {
@@ -60,7 +62,7 @@ export class Enemy {
     ctx.fill();
     const bob = Math.sin(this.phase);
     drawSprite(ctx, sprites[this.def.sprite], sx, sy - Math.abs(bob) * 2.5, this.def.height, {
-      flip: this.facingLeft,
+      flip: this.facingLeft && !this.def.noFlip,
       tilt: bob * 0.05,
       flash: this.flash > 0,
     });

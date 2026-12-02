@@ -14,6 +14,17 @@ export class Player {
   moving = false;
   walkTime = 0;
 
+  level = 1;
+  xp = 0;
+  /** Story point pickup radius. */
+  magnet = 90;
+  damageMul = 1;
+  cooldownMul = 1;
+
+  get xpToNext() {
+    return 5 + this.level * 4 + Math.floor(this.level ** 1.6);
+  }
+
   update(dt: number) {
     const dir = moveDir();
     this.moving = dir.x !== 0 || dir.y !== 0;

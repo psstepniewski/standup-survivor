@@ -4,6 +4,7 @@ const INK = '#231c28';
 const PAPER = '#fdf8ef';
 const FOCUS = '#36c2a8';
 const DANGER = '#e8513a';
+const XP = '#f2b632';
 
 export function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   ctx.beginPath();
@@ -26,7 +27,7 @@ function bar(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: 
 }
 
 function label(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, align: CanvasTextAlign = 'left') {
-  ctx.font = `${size}px "Lilita One", sans-serif`;
+  ctx.font = `800 ${size}px "Baloo 2", sans-serif`;
   ctx.textAlign = align;
   ctx.textBaseline = 'middle';
   ctx.lineWidth = 4;
@@ -38,8 +39,13 @@ function label(ctx: CanvasRenderingContext2D, text: string, x: number, y: number
 
 export function drawHud(ctx: CanvasRenderingContext2D, game: Game) {
   const p = game.player;
-  const left = Math.max(16, 0);
+  const left = 16;
+
+  // story points: thin bar across the very top
+  bar(ctx, 8, 6, game.width - 16, 12, p.xp / p.xpToNext, XP);
+
   const t = p.focus / p.maxFocus;
-  label(ctx, 'FOCUS', left, 28, 18);
-  bar(ctx, left + 70, 18, Math.min(220, game.width - 110), 20, t, t < 0.3 ? DANGER : FOCUS);
+  label(ctx, 'FOCUS', left, 38, 18);
+  bar(ctx, left + 70, 28, Math.min(220, game.width - 110), 20, t, t < 0.3 ? DANGER : FOCUS);
+  label(ctx, `POZ. ${p.level}`, left, 66, 18);
 }

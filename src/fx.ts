@@ -61,7 +61,7 @@ export class Fx {
       ctx.fill();
     }
     ctx.globalAlpha = 1;
-    ctx.font = '18px "Lilita One", sans-serif';
+    ctx.font = '800 18px "Baloo 2", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.lineWidth = 3;

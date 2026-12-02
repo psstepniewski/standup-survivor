@@ -3,18 +3,25 @@ import { drawFloor } from './floor';
 import { Fx } from './fx';
 import { drawHud } from './hud';
 import { pick, rand } from './math';
+import { drawPickup, type Pickup } from './pickups';
 import { Player } from './player';
+import { rollChoices, upgradeById, type UpgradeDef } from './upgrades';
 import { Decline, drawProjectile, type Projectile } from './weapons';
 
 const MAX_ENEMIES = 320;
 
-export type GameState = 'playing' | 'over';
+export type GameState = 'playing' | 'levelup' | 'over';
 
 export class Game {
   state: GameState = 'playing';
   player = new Player();
   enemies: Enemy[] = [];
   projectiles: Projectile[] = [];
+  pickups: Pickup[] = [];
+  /** Upgrade id -> current level. */
+  levels: Record<string, number> = { decline: 1 };
+  choices: UpgradeDef[] = [];
+  pendingLevels = 0;
   weapons = [new Decline()];
   fx = new Fx();
   kills: Record<string, number> = {};
@@ -50,6 +57,40 @@ export class Game {
     e.dead = true;
     this.kills[e.kind] = (this.kills[e.kind] ?? 0) + 1;
     this.fx.burst(e.x, e.y - e.def.height / 2, e.def.color, 12);
+    this.pickups.push({ x: e.x, y: e.y - 10, value: e.def.xp, attracted: false, age: 0 });
+  }
+
+  gainXp(amount: number) {
+    const p = this.player;
+    p.xp += amount;
+    while (p.xp >= p.xpToNext) {
+      p.xp -= p.xpToNext;
+      p.level++;
+      this.pendingLevels++;
+    }
+  }
+
+  /** Opens the level-up picker if there is a level waiting. */
+  offerLevelUp() {
+    if (this.pendingLevels <= 0) return;
+    this.choices = rollChoices(this);
+    if (!this.choices.length) {
+      // everything maxed: just top up Focus
+      this.pendingLevels = 0;
+      this.player.focus = this.player.maxFocus;
+      return;
+    }
+    this.state = 'levelup';
+  }
+
+  chooseUpgrade(id: string) {
+    const u = upgradeById(id);
+    const next = (this.levels[id] ?? 0) + 1;
+    this.levels[id] = next;
+    u.apply(this, next);
+    this.pendingLevels--;
+    this.state = 'playing';
+    this.offerLevelUp();
   }
 
   update(dt: number) {
@@ -67,6 +108,7 @@ export class Game {
 
     for (const w of this.weapons) w.update(dt, this);
     this.updateProjectiles(dt);
+    this.updatePickups(dt);
 
     for (const e of this.enemies) {
       if (e.dead) continue;
@@ -87,6 +129,7 @@ export class Game {
     this.fx.update(dt);
 
     if (p.focus <= 0) this.state = 'over';
+    else this.offerLevelUp();
 
     this.shake = Math.max(0, this.shake - dt);
     this.camX = p.x - this.width / 2;
@@ -113,6 +156,27 @@ export class Game {
     this.projectiles = this.projectiles.filter((pr) => pr.life > 0);
   }
 
+  updatePickups(dt: number) {
+    const p = this.player;
+    for (const k of this.pickups) {
+      k.age += dt;
+      const dx = p.x - k.x;
+      const dy = p.y - 30 - k.y;
+      const d = Math.hypot(dx, dy);
+      if (d < p.magnet) k.attracted = true;
+      if (k.attracted) {
+        const speed = Math.min(900, 300 + k.age * 200);
+        k.x += (dx / (d || 1)) * speed * dt;
+        k.y += (dy / (d || 1)) * speed * dt;
+      }
+      if (d < 24) {
+        k.value = -k.value; // mark collected
+        this.gainXp(-k.value);
+      }
+    }
+    this.pickups = this.pickups.filter((k) => k.value > 0);
+  }
+
   draw(ctx: CanvasRenderingContext2D) {
     ctx.save();
     if (this.shake > 0) {
@@ -120,6 +184,7 @@ export class Game {
       ctx.translate(rand(-s, s), rand(-s, s));
     }
     drawFloor(ctx, this.camX, this.camY, this.width, this.height);
+    for (const k of this.pickups) drawPickup(ctx, k, this.camX, this.camY);
 
     // painter's order: things lower on screen are drawn on top
     const actors: { y: number; draw: () => void }[] = this.enemies.map((e) => ({

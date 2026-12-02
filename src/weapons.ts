@@ -34,12 +34,13 @@ export class Decline {
   level = 1;
   cooldown = 0;
 
-  get stats() {
+  stats(game: Game) {
+    const l = this.level;
     return {
-      interval: 0.95,
-      damage: 12,
-      count: 1,
-      pierce: 0,
+      interval: (0.95 - 0.08 * (l - 1)) * game.player.cooldownMul,
+      damage: (12 + 4 * (l - 1)) * game.player.damageMul,
+      count: 1 + Math.floor((l - 1) / 2),
+      pierce: l >= 4 ? 1 : 0,
     };
   }
 
@@ -49,7 +50,7 @@ export class Decline {
     const p = game.player;
     const target = nearestEnemy(game, p.x, p.y, undefined, 650);
     if (!target) return;
-    const s = this.stats;
+    const s = this.stats(game);
     this.cooldown = s.interval;
     const base = Math.atan2(target.y - p.y, target.x - p.x);
     for (let i = 0; i < s.count; i++) {

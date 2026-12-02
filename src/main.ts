@@ -1,7 +1,7 @@
 import './style.css';
 import { loadSprites } from './assets';
 import { Game } from './game';
-import { hideScreen, showScreen } from './ui';
+import { escapeHtml, hideScreen, showScreen } from './ui';
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
 const ctx = canvas.getContext('2d')!;
@@ -24,7 +24,40 @@ function newGame() {
   shownState = game.state;
 }
 
+function showLevelUp() {
+  const g = game;
+  const cards = g.choices
+    .map((u, i) => {
+      const next = (g.levels[u.id] ?? 0) + 1;
+      const tag = next === 1 ? 'NOWE' : `POZ. ${next}`;
+      return `<button class="card ${u.kind}" data-id="${u.id}">
+        <span class="icon" aria-hidden="true">${u.icon}</span>
+        <span class="text">
+          <span class="name">${escapeHtml(u.name)} <em>${tag}</em></span>
+          <span class="desc">${escapeHtml(u.describe(next))}</span>
+        </span>
+        <kbd>${i + 1}</kbd>
+      </button>`;
+    })
+    .join('');
+  const panel = showScreen(
+    'level-up',
+    `<h2>Awans!</h2><p class="sub">Wybierz jedno ulepszenie</p><div class="cards">${cards}</div>`,
+    g.choices.map((u, i) => ({ label: '', key: String(i + 1), onClick: () => pick(u.id) })),
+  );
+  // the number keys are handled by showScreen; the visible UI is the cards
+  panel.querySelector('.actions')?.remove();
+  panel.querySelectorAll<HTMLButtonElement>('.card').forEach((b) => b.addEventListener('click', () => pick(b.dataset.id!)));
+  panel.querySelector<HTMLButtonElement>('.card')?.focus();
+
+  function pick(id: string) {
+    hideScreen();
+    g.chooseUpgrade(id);
+  }
+}
+
 function onStateChange() {
+  if (game.state === 'levelup') showLevelUp();
   if (game.state === 'over') {
     const mins = Math.floor(game.elapsed / 60);
     const secs = Math.floor(game.elapsed % 60).toString().padStart(2, '0');
@@ -53,6 +86,9 @@ function frame(now: number) {
 
 window.addEventListener('resize', resize);
 resize();
+
+// handy for poking at the game from the devtools console during development
+if (import.meta.env.DEV) Object.defineProperty(window, 'game', { get: () => game });
 
 loadSprites().then(() => {
   last = performance.now();

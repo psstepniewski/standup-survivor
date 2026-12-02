@@ -6,7 +6,7 @@
   --slack: #7b4bd6;
   --focus: #36c2a8;
   --xp: #f2b632;
-  --display: 'Lilita One', 'Arial Rounded MT Bold', system-ui, sans-serif;
+  --display: 'Baloo 2', 'Arial Rounded MT Bold', system-ui, sans-serif;
   --body: 'Nunito', system-ui, sans-serif;
 }
 
@@ -62,7 +62,7 @@ html, body {
 
 .panel h1, .panel h2 {
   font-family: var(--display);
-  font-weight: 400;
+  font-weight: 800;
   margin: 0 0 8px;
   line-height: 1.05;
   text-wrap: balance;
@@ -81,7 +81,7 @@ html, body {
 }
 
 .btn {
-  font: 400 20px var(--display);
+  font: 800 20px var(--display);
   color: var(--ink);
   background: #fff;
   border: 3px solid var(--ink);
@@ -111,4 +111,60 @@ html, body {
 
 @media (prefers-reduced-motion: reduce) {
   .panel { animation: none; }
+}
+
+.cards {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.card {
+  display: grid;
+  grid-template-columns: 48px 1fr auto;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  font: inherit;
+  color: var(--ink);
+  background: #fff;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  padding: 12px 14px;
+  box-shadow: 0 4px 0 var(--ink);
+  cursor: pointer;
+  transition: transform 0.08s, background 0.08s;
+}
+.card:hover, .card:focus-visible { background: #fff4d6; transform: translateY(-2px); outline: none; }
+.card:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+
+.card .icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  border: 2px solid var(--ink);
+  font: 800 26px var(--display);
+  color: #fff;
+  background: var(--accent);
+}
+.card.passive .icon { background: var(--slack); }
+.card .text { min-width: 0; display: grid; gap: 2px; }
+.card .name { font: 800 20px var(--display); }
+.card .name em {
+  font: 800 11px var(--body);
+  font-style: normal;
+  letter-spacing: 0.06em;
+  background: var(--xp);
+  border-radius: 6px;
+  padding: 2px 6px;
+  vertical-align: 3px;
+}
+.card .desc { font-weight: 600; font-size: 14px; line-height: 1.35; opacity: 0.8; }
+.card kbd {
+  font: 800 12px var(--body);
+  background: rgba(35, 28, 40, 0.12);
+  border-radius: 6px;
+  padding: 3px 7px;
 }
