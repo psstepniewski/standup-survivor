@@ -1,4 +1,5 @@
-import { Director } from './clock';
+import { AGENDA_DAMAGE, BossBrain, drawAgenda, type Agenda } from './boss';
+import { DAY_SECONDS, Director } from './clock';
 import { Enemy, ENEMIES, separate, spawnPoint, type EnemyKind } from './enemies';
 import { drawFloor } from './floor';
 import { Fx } from './fx';
@@ -11,10 +12,13 @@ import { bodyY, Decline, Dnd, drawProjectile, retarget, type Projectile, type We
 
 const MAX_ENEMIES = 320;
 
-export type GameState = 'playing' | 'levelup' | 'over';
+export type GameState = 'playing' | 'levelup' | 'over' | 'won';
 
 export class Game {
   state: GameState = 'playing';
+  winReason: 'fajrant' | 'boss' = 'fajrant';
+  boss?: BossBrain;
+  agenda: Agenda[] = [];
   player = new Player();
   enemies: Enemy[] = [];
   projectiles: Projectile[] = [];
@@ -40,10 +44,33 @@ export class Game {
     this.height = h;
   }
 
-  spawn(kind: EnemyKind, at?: { x: number; y: number }) {
-    if (this.enemies.length >= MAX_ENEMIES) return;
+  spawn(kind: EnemyKind, at?: { x: number; y: number }, hpMul = Director.hpMul(this.elapsed)) {
+    if (this.enemies.length >= MAX_ENEMIES && kind !== 'boss') return;
     const p = at ?? spawnPoint(this.player.x, this.player.y, this.width, this.height);
-    this.enemies.push(new Enemy(kind, ENEMIES[kind], p.x, p.y, Director.hpMul(this.elapsed)));
+    const e = new Enemy(kind, ENEMIES[kind], p.x, p.y, hpMul);
+    this.enemies.push(e);
+    return e;
+  }
+
+  spawnBoss() {
+    const e = this.spawn('boss', undefined, 1)!;
+    this.boss = new BossBrain(e);
+  }
+
+  /** All player damage goes through here so Do Not Disturb can block it. */
+  hurtPlayer(amount: number) {
+    const p = this.player;
+    if (p.invuln > 0) return false;
+    const dnd = this.weapon<Dnd>('dnd');
+    if (dnd?.ready) {
+      dnd.consume(this);
+      p.invuln = 0.6;
+      this.fx.text(p.x, p.y - 90, 'Nie przeszkadzać!', '#ffb3a6');
+      return true;
+    }
+    p.hit(amount);
+    this.shake = 0.25;
+    return true;
   }
 
   /** Surrounds the player with a circle of enemies. */
@@ -78,6 +105,11 @@ export class Game {
     this.kills[e.kind] = (this.kills[e.kind] ?? 0) + 1;
     this.fx.burst(e.x, e.y - e.def.height / 2, e.def.color, 12);
     this.pickups.push({ x: e.x, y: e.y - 10, value: e.def.xp, attracted: false, age: 0 });
+    if (e.kind === 'boss') {
+      this.fx.burst(e.x, e.y - 100, '#f08a3c', 60, 420);
+      this.winReason = 'boss';
+      this.state = 'won';
+    }
     if (e.kind === 'ticket') {
       // closing a ticket just reveals its subtasks
       for (let i = 0; i < 3; i++) {
@@ -127,6 +159,8 @@ export class Game {
     p.update(dt);
 
     this.director.update(dt, this);
+    this.boss?.update(dt, this);
+    this.updateAgenda(dt);
     for (const t of this.toasts) t.life -= dt;
     this.toasts = this.toasts.filter((t) => t.life > 0);
 
@@ -140,20 +174,16 @@ export class Game {
       const reach = p.radius + e.def.radius * 0.8;
       const dx = e.x - p.x;
       const dy = e.y - p.y;
-      if (dx * dx + dy * dy < reach * reach && p.invuln <= 0) {
-        const dnd = this.weapon<Dnd>('dnd');
-        if (dnd?.ready) {
-          dnd.consume(this);
-          p.invuln = 0.6;
-          this.fx.text(p.x, p.y - 90, 'Nie przeszkadzać!', '#ffb3a6');
-        } else {
-          p.hit(e.def.damage);
-          this.shake = 0.25;
-        }
-        // shove the attacker back a little so hits don't chain instantly
+      if (dx * dx + dy * dy < reach * reach && this.hurtPlayer(e.def.damage)) {
+        // shove them apart a little so hits don't chain instantly
         const d = Math.hypot(dx, dy) || 1;
-        e.x += (dx / d) * 40;
-        e.y += (dy / d) * 40;
+        if (e.kind === 'boss') {
+          p.x -= (dx / d) * 60;
+          p.y -= (dy / d) * 60;
+        } else {
+          e.x += (dx / d) * 40;
+          e.y += (dy / d) * 40;
+        }
       }
     }
     separate(this.enemies);
@@ -161,7 +191,10 @@ export class Game {
     this.fx.update(dt);
 
     if (p.focus <= 0) this.state = 'over';
-    else this.offerLevelUp();
+    else if (this.state === 'playing' && this.elapsed >= DAY_SECONDS) {
+      this.winReason = 'fajrant';
+      this.state = 'won';
+    } else if (this.state === 'playing') this.offerLevelUp();
 
     this.shake = Math.max(0, this.shake - dt);
     this.camX = p.x - this.width / 2;
@@ -185,6 +218,18 @@ export class Game {
       }
     }
     this.projectiles = this.projectiles.filter((pr) => pr.life > 0);
+  }
+
+  updateAgenda(dt: number) {
+    const p = this.player;
+    for (const a of this.agenda) {
+      a.x += a.vx * dt;
+      a.y += a.vy * dt;
+      a.spin += dt * 4;
+      a.life -= dt;
+      if ((a.x - p.x) ** 2 + (a.y - (p.y - 30)) ** 2 < 26 * 26 && this.hurtPlayer(AGENDA_DAMAGE)) a.life = 0;
+    }
+    this.agenda = this.agenda.filter((a) => a.life > 0);
   }
 
   updatePickups(dt: number) {
@@ -229,6 +274,7 @@ export class Game {
 
     for (const w of this.weapons) w.drawOver?.(ctx, this);
     for (const pr of this.projectiles) drawProjectile(ctx, pr, this.camX, this.camY);
+    for (const a of this.agenda) drawAgenda(ctx, a, this.camX, this.camY);
     this.fx.draw(ctx, this.camX, this.camY);
     ctx.restore();
 

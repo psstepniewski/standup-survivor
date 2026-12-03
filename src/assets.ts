@@ -4,7 +4,7 @@ export interface Sprite {
   flash: HTMLCanvasElement;
 }
 
-const NAMES = ['player', 'ping', 'meeting', 'colleague', 'ticket', 'incident'] as const;
+const NAMES = ['player', 'ping', 'meeting', 'colleague', 'ticket', 'incident', 'boss'] as const;
 export type SpriteName = (typeof NAMES)[number];
 
 export const sprites = {} as Record<SpriteName, Sprite>;

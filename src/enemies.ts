@@ -1,7 +1,7 @@
 import { drawSprite, sprites, type SpriteName } from './assets';
 import { rand } from './math';
 
-export type EnemyKind = 'ping' | 'meeting' | 'colleague' | 'ticket' | 'subtask' | 'incident';
+export type EnemyKind = 'ping' | 'meeting' | 'colleague' | 'ticket' | 'subtask' | 'incident' | 'boss';
 
 export interface EnemyDef {
   sprite: SpriteName;
@@ -29,6 +29,7 @@ export const ENEMIES: Record<EnemyKind, EnemyDef> = {
   ticket: { sprite: 'ticket', height: 52, radius: 22, speed: 80, hp: 34, damage: 10, xp: 2, color: '#2f6fd6' },
   subtask: { sprite: 'ticket', height: 28, radius: 12, speed: 150, hp: 7, damage: 5, xp: 1, color: '#2f6fd6' },
   incident: { sprite: 'incident', height: 84, radius: 28, speed: 92, hp: 300, damage: 22, xp: 8, color: '#e8513a', elite: true },
+  boss: { sprite: 'boss', height: 230, radius: 78, speed: 72, hp: 4200, damage: 30, xp: 13, color: '#f08a3c', noFlip: true },
 };
 
 export class Enemy {

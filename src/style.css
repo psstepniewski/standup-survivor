@@ -168,3 +168,19 @@ html, body {
   border-radius: 6px;
   padding: 3px 7px;
 }
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+  margin: 18px 0 0;
+}
+.stats div {
+  background: #fff;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  padding: 8px 10px;
+}
+.stats dt { font-weight: 800; font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; opacity: 0.65; }
+.stats dd { margin: 0; font: 800 28px var(--display); font-variant-numeric: tabular-nums; line-height: 1.2; }
+.victory h1 { color: var(--accent); }

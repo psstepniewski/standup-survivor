@@ -58,6 +58,16 @@ export function drawHud(ctx: CanvasRenderingContext2D, game: Game) {
   const dayW = 120;
   bar(ctx, cx - dayW / 2, clockY + 20, dayW, 8, Math.min(1, game.elapsed / DAY_SECONDS), '#fdf8ef');
 
+  // boss health bar along the bottom
+  const boss = game.boss?.boss;
+  if (boss && !boss.dead) {
+    const w = Math.min(560, game.width - 32);
+    const x = (game.width - w) / 2;
+    const y = game.height - 46;
+    label(ctx, 'PLANOWANIE KWARTALNE', game.width / 2, y - 16, 20, 'center');
+    bar(ctx, x, y, w, 18, boss.hp / boss.maxHp, '#f08a3c');
+  }
+
   // event banners
   game.toasts.forEach((t, i) => {
     const a = Math.min(1, t.life * 2, (3.2 - t.life) * 6);

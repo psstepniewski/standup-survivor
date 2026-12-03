@@ -1,6 +1,7 @@
 import './style.css';
 import { loadSprites } from './assets';
 import { Game } from './game';
+import { clockLabel } from './clock';
 import { escapeHtml, hideScreen, showScreen } from './ui';
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
@@ -59,15 +60,47 @@ function showLevelUp() {
 function onStateChange() {
   if (game.state === 'levelup') showLevelUp();
   if (game.state === 'over') {
-    const mins = Math.floor(game.elapsed / 60);
-    const secs = Math.floor(game.elapsed % 60).toString().padStart(2, '0');
     showScreen(
       'game-over',
       `<h2>Zostałeś wciągnięty w&nbsp;spotkanie</h2>
-       <p class="sub">Wytrzymałeś ${mins}:${secs}. Focus spadł do zera.</p>`,
+       <p class="sub">Focus spadł do zera o ${clockLabel(game.elapsed)}. Kalendarz wygrał tę rundę.</p>
+       ${statsHtml()}`,
       [{ label: 'Jeszcze raz', key: 'Enter', primary: true, onClick: newGame }],
     );
   }
+  if (game.state === 'won') {
+    const boss = game.winReason === 'boss';
+    showScreen(
+      'victory',
+      `<h1>${boss ? 'Planowanie przełożone!' : 'Fajrant!'}</h1>
+       <p class="sub">${
+         boss
+           ? `Pokonałeś Planowanie kwartalne o ${clockLabel(game.elapsed)} i wyszedłeś wcześniej.`
+           : 'Jest 17:00. Zamykasz laptopa i nikt już nie ma „chwilki”.'
+       }</p>
+       ${statsHtml()}`,
+      [{ label: 'Kolejny dzień', key: 'Enter', primary: true, onClick: newGame }],
+    );
+  }
+}
+
+/** End-of-day report. */
+function statsHtml() {
+  const k = (kind: string) => game.kills[kind] ?? 0;
+  const rows: [string, number][] = [
+    ['Zignorowane pingi', k('ping')],
+    ['Spławieni koledzy', k('colleague')],
+    ['Odrzucone spotkania', k('meeting')],
+    ['Zamknięte tickety', k('ticket')],
+    ['Subtaski', k('subtask')],
+    ['Ugaszone incydenty', k('incident')],
+    ['Przełożone planowania', k('boss')],
+  ];
+  const cells = rows
+    .filter(([, n]) => n > 0)
+    .map(([name, n]) => `<div><dt>${name}</dt><dd>${n}</dd></div>`)
+    .join('');
+  return `<dl class="stats">${cells}<div><dt>Poziom</dt><dd>${game.player.level}</dd></div></dl>`;
 }
 
 let last = performance.now();

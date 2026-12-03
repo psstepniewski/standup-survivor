@@ -42,6 +42,8 @@ const EVENTS: DayEvent[] = [
   { at: 13, toast: 'Sprint planning: nowe tickety!', run: (g) => g.spawnRing('ticket', 6) },
   { at: 14, toast: 'INCYDENT NA PRODUKCJI!', run: (g) => g.spawnRing('incident', 1) },
   { at: 15, toast: 'Ktoś napisał @channel', run: (g) => g.spawnRing('ping', 32) },
+  { at: 16, toast: 'PLANOWANIE KWARTALNE', run: (g) => g.spawnBoss() },
+  { at: 16.75, toast: 'Jeszcze 15 minut do fajrantu!', run: () => {} },
 ];
 
 /** Decides what spawns when, based on the time of day. */
