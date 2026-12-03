@@ -39,7 +39,3 @@ npm install
 npm run dev      # http://localhost:5173/standup-survivor/
 npm run build    # statyczny build w dist/
 ```
-
-## Jak to powstało
-
-Projekt na Vibe Kwartał w SoftwareMill: kod w całości napisał agent AI (Claude Code), a postacie wygenerowało AI w Figmie. Stack to TypeScript, Vite i czysty Canvas 2D, bez silnika gry.
