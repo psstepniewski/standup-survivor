@@ -2,6 +2,8 @@
 
 Przetrwaj dzień pracy od 9:00 do 17:00. Pingi ze Slacka, zaproszenia na spotkania i koledzy z „masz chwilkę?” nadciągają ze wszystkich stron, a o 16:00 wchodzi Planowanie kwartalne.
 
+**[Zagraj w przeglądarce →](https://psstepniewski.github.io/standup-survivor/)**
+
 ![Popołudnie w open space](docs/screenshot.jpg)
 
 ## Jak grać
