@@ -102,11 +102,13 @@ function showLevelUp() {
   const cards = g.choices
     .map((u, i) => {
       const next = (g.levels[u.id] ?? 0) + 1;
-      const tag = next === 1 ? 'NOWE' : `POZ. ${next}`;
+      const weapon = u.kind === 'weapon';
+      const tag =
+        next === 1 ? (weapon ? 'NOWA BROŃ' : 'PASYWNE') : `${weapon ? 'BROŃ' : 'PASYWNE'} · POZ. ${next}`;
       return `<button class="card ${u.kind}" data-id="${u.id}">
         <span class="icon" aria-hidden="true">${u.icon}</span>
         <span class="text">
-          <span class="name">${escapeHtml(u.name)} <em>${tag}</em></span>
+          <span class="name">${escapeHtml(u.name)} <em class="${next === 1 && weapon ? 'new' : ''}">${tag}</em></span>
           <span class="desc">${escapeHtml(u.describe(next))}</span>
         </span>
         <kbd>${i + 1}</kbd>
@@ -115,7 +117,9 @@ function showLevelUp() {
     .join('');
   const panel = showScreen(
     'level-up',
-    `<h2>Awans!</h2><p class="sub">Wybierz jedno ulepszenie</p><div class="cards">${cards}</div>`,
+    `<h2>Awans!</h2>
+     <p class="sub">Wybierz jedno ulepszenie. Bronie się sumują: nowa działa razem z tymi, które już masz.</p>
+     <div class="cards">${cards}</div>`,
     g.choices.map((u, i) => ({ label: '', key: String(i + 1), onClick: () => pick(u.id) })),
   );
   // the number keys are handled by showScreen; the visible UI is the cards

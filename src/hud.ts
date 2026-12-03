@@ -1,5 +1,6 @@
 import { clockLabel, DAY_SECONDS } from './clock';
 import type { Game } from './game';
+import { iconImage } from './icons';
 
 const INK = '#231c28';
 const PAPER = '#fdf8ef';
@@ -50,6 +51,29 @@ export function drawHud(ctx: CanvasRenderingContext2D, game: Game) {
   bar(ctx, left + 70, 28, Math.min(220, game.width - 110), 20, t, t < 0.3 ? DANGER : FOCUS);
   label(ctx, `POZ. ${p.level}`, left, 66, 18);
 
+  // owned weapons, so it's clear what is doing the shooting
+  game.weapons.forEach((w, i) => {
+    const x = left + i * 42;
+    const y = game.width < 560 ? 140 : 84; // below the clock on phones
+    roundRect(ctx, x, y, 36, 36, 9);
+    ctx.fillStyle = '#ff6b3d';
+    ctx.fill();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    const img = iconImage(w.id);
+    if (img?.complete) ctx.drawImage(img, x + 6, y + 6, 24, 24);
+    roundRect(ctx, x + 23, y + 23, 17, 17, 8.5);
+    ctx.fillStyle = PAPER;
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = INK;
+    ctx.font = '800 11px "Baloo 2", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(w.level), x + 31.5, y + 32.5);
+  });
+
   // the office clock
   const cx = game.width / 2;
   const narrow = game.width < 560;
@@ -68,15 +92,20 @@ export function drawHud(ctx: CanvasRenderingContext2D, game: Game) {
     bar(ctx, x, y, w, 18, boss.hp / boss.maxHp, '#f08a3c');
   }
 
-  // event banners
-  game.toasts.forEach((t, i) => {
-    const a = Math.min(1, t.life * 2, (3.2 - t.life) * 6);
-    ctx.globalAlpha = a;
-    const y = clockY + 66 + i * 40 - (1 - Math.min(1, (3.2 - t.life) * 6)) * 12;
-    ctx.font = '800 22px "Baloo 2", sans-serif';
-    const w = Math.min(game.width - 32, ctx.measureText(t.text).width + 36);
-    roundRect(ctx, cx - w / 2, y - 18, w, 36, 18);
-    ctx.fillStyle = '#fdf8ef';
+  // event banners, wrapped instead of squeezed on narrow screens
+  const size = narrow ? 18 : 22;
+  const lineH = size + 4;
+  let y = narrow ? 196 : clockY + 48;
+  ctx.font = `800 ${size}px "Baloo 2", sans-serif`;
+  for (const t of game.toasts) {
+    const lines = wrap(ctx, t.text, game.width - 64);
+    const w = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 36;
+    const h = lines.length * lineH + 12;
+    const enter = Math.min(1, (3.2 - t.life) * 6);
+    ctx.globalAlpha = Math.min(1, t.life * 2, enter);
+    const top = y - (1 - enter) * 12;
+    roundRect(ctx, cx - w / 2, top, w, h, Math.min(18, h / 2));
+    ctx.fillStyle = PAPER;
     ctx.fill();
     ctx.strokeStyle = INK;
     ctx.lineWidth = 3;
@@ -84,7 +113,22 @@ export function drawHud(ctx: CanvasRenderingContext2D, game: Game) {
     ctx.fillStyle = INK;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(t.text, cx, y + 1, w - 24);
+    lines.forEach((l, i) => ctx.fillText(l, cx, top + 6 + lineH * (i + 0.5) + 1));
     ctx.globalAlpha = 1;
-  });
+    y += h + 8;
+  }
+}
+
+function wrap(ctx: CanvasRenderingContext2D, text: string, maxW: number): string[] {
+  const lines: string[] = [];
+  let line = '';
+  for (const word of text.split(' ')) {
+    const next = line ? `${line} ${word}` : word;
+    if (line && ctx.measureText(next).width > maxW) {
+      lines.push(line);
+      line = word;
+    } else line = next;
+  }
+  if (line) lines.push(line);
+  return lines;
 }

@@ -14,3 +14,18 @@ export const ICONS: Record<string, string> = {
   coffee: svg('<path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3.5v2M12 3.5v2"/>'),
   monitor: svg('<rect x="2" y="5" width="9" height="8" rx="1"/><rect x="13" y="5" width="9" height="8" rx="1"/><path d="M6.5 13v4M17.5 13v4M4 19h5M15 19h5"/>'),
 };
+
+const images = new Map<string, HTMLImageElement>();
+
+/** The same icon as an image, for drawing on the canvas HUD. */
+export function iconImage(id: string): HTMLImageElement | undefined {
+  if (!ICONS[id]) return undefined;
+  let img = images.get(id);
+  if (!img) {
+    img = new Image();
+    const markup = ICONS[id].replace('stroke="currentColor"', 'stroke="#ffffff"');
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(markup.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '))}`;
+    images.set(id, img);
+  }
+  return img;
+}

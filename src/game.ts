@@ -152,6 +152,7 @@ export class Game {
     const next = (this.levels[id] ?? 0) + 1;
     this.levels[id] = next;
     u.apply(this, next);
+    if (u.kind === 'weapon' && next === 1) this.toast(`Nowa broń: ${u.name}, ${u.blurb}`);
     this.pendingLevels--;
     this.state = 'playing';
     this.offerLevelUp();

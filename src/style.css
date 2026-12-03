@@ -271,3 +271,4 @@ html, body {
 @media (prefers-reduced-motion: reduce) {
   .intro-sprite { animation: none; }
 }
+.card .name em.new { background: var(--accent); color: #fff; }

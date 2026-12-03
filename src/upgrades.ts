@@ -11,6 +11,8 @@ export interface UpgradeDef {
   maxLevel: number;
   /** Description of what the *next* level gives. */
   describe: (nextLevel: number) => string;
+  /** One-liner for the "new weapon" banner. */
+  blurb?: string;
   apply: (game: Game, level: number) => void;
 }
 
@@ -37,6 +39,7 @@ export const UPGRADES: UpgradeDef[] = [
         4: 'Pieczątka przebija jednego wroga.',
         5: 'Trzy pieczątki. Kalendarz jest pusty.',
       })[l] ?? '',
+    blurb: 'strzela w najbliższego wroga',
     apply: weaponUpgrade(() => new Decline()),
   },
   {
@@ -46,6 +49,7 @@ export const UPGRADES: UpgradeDef[] = [
     kind: 'weapon',
     maxLevel: 5,
     describe: (l) => (l === 1 ? 'Strefa ciszy wokół ciebie rani wszystko, co podejdzie.' : 'Większa strefa ciszy i więcej obrażeń.'),
+    blurb: 'rani wszystko w strefie wokół ciebie',
     apply: weaponUpgrade(() => new Anc()),
   },
   {
@@ -55,6 +59,7 @@ export const UPGRADES: UpgradeDef[] = [
     kind: 'weapon',
     maxLevel: 5,
     describe: (l) => (l === 1 ? 'Blokuje jedno trafienie, potem ładuje się 8 sekund.' : 'Status ładuje się szybciej.'),
+    blurb: 'blokuje jedno trafienie',
     apply: weaponUpgrade(() => new Dnd()),
   },
   {
@@ -64,6 +69,7 @@ export const UPGRADES: UpgradeDef[] = [
     kind: 'weapon',
     maxLevel: 5,
     describe: (l) => (l === 1 ? 'Mail, który odbija się między trzema wrogami.' : 'Mocniejszy mail, odbija się o jednego wroga więcej.'),
+    blurb: 'mail odbija się między wrogami',
     apply: weaponUpgrade(() => new Async()),
   },
   {
