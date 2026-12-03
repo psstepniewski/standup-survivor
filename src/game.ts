@@ -41,6 +41,8 @@ export class Game {
   elapsed = 0;
   director = new Director();
   toasts: { text: string; life: number }[] = [];
+  /** One-time tips; only the first is on screen. */
+  hints: { text: string; life: number }[] = [];
   shake = 0;
 
   resize(w: number, h: number) {
@@ -71,10 +73,12 @@ export class Game {
       dnd.consume(this);
       p.invuln = 0.6;
       this.fx.text(p.x, p.y - 90, 'Nie przeszkadzać!', '#ffb3a6');
+      this.hint('dnd', 'Do Not Disturb zablokował trafienie. Odnowi się za kilka sekund.');
       return true;
     }
     p.hit(amount);
     this.shake = 0.25;
+    if (p.focus < p.maxFocus / 2) this.hint('focus', 'Focus to twoje życie. Każdy kontakt z wrogiem go zjada, więc trzymaj dystans.');
     return true;
   }
 
@@ -90,6 +94,11 @@ export class Game {
 
   toast(text: string) {
     this.toasts.push({ text, life: 3.2 });
+  }
+
+  /** Shows a tip once per browser. */
+  hint(id: string, text: string) {
+    if (firstTime(`hint:${id}`)) this.hints.push({ text, life: 6 });
   }
 
   weapon<T extends Weapon>(id: string): T | undefined {
@@ -110,6 +119,7 @@ export class Game {
     this.kills[e.kind] = (this.kills[e.kind] ?? 0) + 1;
     this.fx.burst(e.x, e.y - e.def.height / 2, e.def.color, 12);
     this.pickups.push({ x: e.x, y: e.y - 10, value: e.def.xp, attracted: false, age: 0 });
+    this.hint('xp', 'Żółte karty to story pointy. Podejdź do nich, żeby je zebrać i awansować.');
     if (e.kind === 'boss') {
       this.fx.burst(e.x, e.y - 100, '#f08a3c', 60, 420);
       this.winReason = 'boss';
@@ -169,6 +179,7 @@ export class Game {
     this.updateAgenda(dt);
     for (const t of this.toasts) t.life -= dt;
     this.toasts = this.toasts.filter((t) => t.life > 0);
+    if (this.hints.length && (this.hints[0].life -= dt) <= 0) this.hints.shift();
 
     for (const w of this.weapons) w.update(dt, this);
     this.updateProjectiles(dt);

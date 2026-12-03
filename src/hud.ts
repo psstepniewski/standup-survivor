@@ -117,6 +117,34 @@ export function drawHud(ctx: CanvasRenderingContext2D, game: Game) {
     ctx.globalAlpha = 1;
     y += h + 8;
   }
+
+  // one-time tip near the bottom, styled differently from event banners
+  const hint = game.hints[0];
+  if (hint) {
+    const hs = narrow ? 15 : 17;
+    ctx.font = `800 ${hs}px "Nunito", sans-serif`;
+    const lines = wrap(ctx, hint.text, Math.min(520, game.width - 72));
+    const w = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 40;
+    const h = lines.length * (hs + 6) + 34;
+    const bottom = game.height - (boss && !boss.dead ? 110 : 40);
+    const top = bottom - h;
+    ctx.globalAlpha = Math.min(1, hint.life * 2, (6 - hint.life) * 5);
+    roundRect(ctx, cx - w / 2, top, w, h, 14);
+    ctx.fillStyle = INK;
+    ctx.fill();
+    ctx.strokeStyle = PAPER;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = XP;
+    ctx.font = `800 11px "Nunito", sans-serif`;
+    ctx.fillText('PODPOWIEDŹ', cx, top + 14);
+    ctx.fillStyle = PAPER;
+    ctx.font = `800 ${hs}px "Nunito", sans-serif`;
+    lines.forEach((l, i) => ctx.fillText(l, cx, top + 30 + (hs + 6) * (i + 0.5)));
+    ctx.globalAlpha = 1;
+  }
 }
 
 function wrap(ctx: CanvasRenderingContext2D, text: string, maxW: number): string[] {
