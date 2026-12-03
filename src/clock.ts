@@ -36,7 +36,7 @@ interface DayEvent {
 
 const EVENTS: DayEvent[] = [
   { at: 9, toast: '9:00 – Dzień dobry! Slack już mruga.', run: () => {} },
-  { at: 10, toast: 'Daily standup!', run: (g) => g.spawnRing('ping', 14) },
+  { at: 10, toast: 'Daily standup!', run: (g) => g.spawnRing('ping', 10) },
   { at: 11, toast: 'Spotkanie, które mogło być mailem', run: (g) => g.spawnRing('meeting', 5) },
   { at: 12, toast: 'Przerwa obiadowa. Trochę ciszej…', run: () => {} },
   { at: 13, toast: 'Sprint planning: nowe tickety!', run: (g) => g.spawnRing('ticket', 6) },

@@ -17,7 +17,7 @@ export class Player {
   level = 1;
   xp = 0;
   /** Story point pickup radius. */
-  magnet = 90;
+  magnet = 125;
   damageMul = 1;
   cooldownMul = 1;
   /** Radius multiplier for auras and projectiles. */
@@ -26,7 +26,7 @@ export class Player {
   regen = 0;
 
   get xpToNext() {
-    return 5 + this.level * 4 + Math.floor(this.level ** 1.6);
+    return 3 + this.level * 3 + Math.floor(this.level ** 1.6);
   }
 
   update(dt: number) {
@@ -45,7 +45,7 @@ export class Player {
   hit(amount: number): boolean {
     if (this.invuln > 0) return false;
     this.focus = Math.max(0, this.focus - amount);
-    this.invuln = 0.6;
+    this.invuln = 0.8;
     return true;
   }
 

@@ -1,7 +1,9 @@
 import './style.css';
 import { loadSprites } from './assets';
-import { Game } from './game';
 import { clockLabel } from './clock';
+import { Game } from './game';
+import { bindPointer, drawStick } from './input';
+import { loadRecords, saveRun } from './records';
 import { escapeHtml, hideScreen, showScreen } from './ui';
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
@@ -22,8 +24,77 @@ function newGame() {
   hideScreen();
   game = new Game();
   game.resize(window.innerWidth, window.innerHeight);
+  game.state = 'playing';
   shownState = game.state;
 }
+
+function toTitle() {
+  game = new Game();
+  game.resize(window.innerWidth, window.innerHeight);
+  shownState = game.state;
+  showTitle();
+}
+
+const sprite = (name: string) => `${import.meta.env.BASE_URL}sprites/${name}.png`;
+
+function showTitle() {
+  const r = loadRecords();
+  const record =
+    r.bestElapsed > 0
+      ? `<p class="record">Twój rekord: do ${clockLabel(r.bestElapsed)}, poziom ${r.bestLevel}${
+          r.wins ? `, fajrant zaliczony ${r.wins}×` : ''
+        }</p>`
+      : '';
+  showScreen(
+    'title',
+    `<div class="lineup" aria-hidden="true">
+       <img src="${sprite('ping')}" alt="" class="s-ping" />
+       <img src="${sprite('meeting')}" alt="" class="s-meeting" />
+       <img src="${sprite('player')}" alt="" class="s-player" />
+       <img src="${sprite('colleague')}" alt="" class="s-colleague" />
+       <img src="${sprite('ticket')}" alt="" class="s-ticket" />
+     </div>
+     <h1>Standup Survivor</h1>
+     <p>Przetrwaj dzień pracy od 9:00 do 17:00. Pingi, spotkania i&nbsp;„masz chwilkę?” nadciągają ze wszystkich stron.</p>
+     <ul class="controls">
+       <li><kbd>WASD</kbd> albo strzałki: ruch (na telefonie przeciągnij palcem)</li>
+       <li>Atakujesz automatycznie</li>
+       <li><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd>: wybór ulepszenia</li>
+       <li><kbd>Esc</kbd>: pauza</li>
+     </ul>
+     ${record}`,
+    [{ label: 'Zacznij dzień', key: 'Enter', primary: true, onClick: newGame }],
+  );
+}
+
+function pause() {
+  if (game.state !== 'playing') return;
+  game.state = 'paused';
+}
+
+function showPause() {
+  showScreen(
+    'paused',
+    `<h2>Przerwa na kawę</h2><p class="sub">Jest ${clockLabel(game.elapsed)}. Slack poczeka.</p>`,
+    [
+      { label: 'Wróć do pracy', key: 'Esc', primary: true, onClick: resume },
+      { label: 'Wyjdź do menu', onClick: toTitle },
+    ],
+  );
+}
+
+function resume() {
+  hideScreen();
+  game.state = 'playing';
+  shownState = game.state;
+}
+
+window.addEventListener('keydown', (e) => {
+  if ((e.key === 'Escape' || e.key.toLowerCase() === 'p') && game.state === 'playing') pause();
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) pause();
+});
 
 function showLevelUp() {
   const g = game;
@@ -59,16 +130,23 @@ function showLevelUp() {
 
 function onStateChange() {
   if (game.state === 'levelup') showLevelUp();
+  if (game.state === 'paused') showPause();
   if (game.state === 'over') {
+    const best = saveRun(game.elapsed, game.player.level, false);
     showScreen(
       'game-over',
       `<h2>Zostałeś wciągnięty w&nbsp;spotkanie</h2>
        <p class="sub">Focus spadł do zera o ${clockLabel(game.elapsed)}. Kalendarz wygrał tę rundę.</p>
+       ${best ? '<p class="badge">Nowy rekord!</p>' : ''}
        ${statsHtml()}`,
-      [{ label: 'Jeszcze raz', key: 'Enter', primary: true, onClick: newGame }],
+      [
+        { label: 'Jeszcze raz', key: 'Enter', primary: true, onClick: newGame },
+        { label: 'Menu', onClick: toTitle },
+      ],
     );
   }
   if (game.state === 'won') {
+    saveRun(game.elapsed, game.player.level, true);
     const boss = game.winReason === 'boss';
     showScreen(
       'victory',
@@ -79,7 +157,10 @@ function onStateChange() {
            : 'Jest 17:00. Zamykasz laptopa i nikt już nie ma „chwilki”.'
        }</p>
        ${statsHtml()}`,
-      [{ label: 'Kolejny dzień', key: 'Enter', primary: true, onClick: newGame }],
+      [
+        { label: 'Kolejny dzień', key: 'Enter', primary: true, onClick: newGame },
+        { label: 'Menu', onClick: toTitle },
+      ],
     );
   }
 }
@@ -110,6 +191,7 @@ function frame(now: number) {
   last = now;
   game.update(dt);
   game.draw(ctx);
+  drawStick(ctx);
   if (game.state !== shownState) {
     shownState = game.state;
     onStateChange();
@@ -119,11 +201,19 @@ function frame(now: number) {
 
 window.addEventListener('resize', resize);
 resize();
+bindPointer(canvas);
 
 // handy for poking at the game from the devtools console during development
 if (import.meta.env.DEV) Object.defineProperty(window, 'game', { get: () => game });
 
-loadSprites().then(() => {
-  last = performance.now();
-  requestAnimationFrame(frame);
-});
+loadSprites()
+  .then(() => {
+    showTitle();
+    last = performance.now();
+    requestAnimationFrame(frame);
+  })
+  .catch((err: Error) => {
+    showScreen('error', `<h2>Coś poszło nie tak</h2><p>${escapeHtml(err.message)}</p>`, [
+      { label: 'Odśwież', primary: true, onClick: () => location.reload() },
+    ]);
+  });

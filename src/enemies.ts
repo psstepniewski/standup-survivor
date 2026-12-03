@@ -23,7 +23,7 @@ export interface EnemyDef {
 }
 
 export const ENEMIES: Record<EnemyKind, EnemyDef> = {
-  ping: { sprite: 'ping', height: 40, radius: 15, speed: 125, hp: 8, damage: 6, xp: 1, color: '#8a5ae0', noFlip: true },
+  ping: { sprite: 'ping', height: 40, radius: 15, speed: 120, hp: 8, damage: 5, xp: 1, color: '#8a5ae0', noFlip: true },
   colleague: { sprite: 'colleague', height: 62, radius: 18, speed: 165, hp: 18, damage: 9, xp: 2, color: '#f5c63c' },
   meeting: { sprite: 'meeting', height: 70, radius: 26, speed: 55, hp: 45, damage: 14, xp: 3, color: '#3f8f4f', noFlip: true },
   ticket: { sprite: 'ticket', height: 52, radius: 22, speed: 80, hp: 34, damage: 10, xp: 2, color: '#2f6fd6' },

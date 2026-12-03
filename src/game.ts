@@ -12,10 +12,10 @@ import { bodyY, Decline, Dnd, drawProjectile, retarget, type Projectile, type We
 
 const MAX_ENEMIES = 320;
 
-export type GameState = 'playing' | 'levelup' | 'over' | 'won';
+export type GameState = 'title' | 'playing' | 'paused' | 'levelup' | 'over' | 'won';
 
 export class Game {
-  state: GameState = 'playing';
+  state: GameState = 'title';
   winReason: 'fajrant' | 'boss' = 'fajrant';
   boss?: BossBrain;
   agenda: Agenda[] = [];
@@ -278,6 +278,6 @@ export class Game {
     this.fx.draw(ctx, this.camX, this.camY);
     ctx.restore();
 
-    drawHud(ctx, this);
+    if (this.state !== 'title') drawHud(ctx, this);
   }
 }

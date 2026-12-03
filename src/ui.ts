@@ -38,7 +38,9 @@ export function showScreen(className: string, html: string, actions: Action[]) {
   overlay.classList.add('active');
 
   keyHandler = (e: KeyboardEvent) => {
-    const hit = actions.find((a) => a.key && (e.key.toLowerCase() === a.key.toLowerCase() || (a.key === 'Enter' && e.code === 'Enter')));
+    const hit = actions.find(
+      (a) => a.key && (e.key.toLowerCase() === a.key.toLowerCase() || (a.key === 'Esc' && e.key === 'Escape')),
+    );
     if (hit) {
       e.preventDefault();
       hit.onClick();
