@@ -1,4 +1,4 @@
-// Remembers which intro cards and hints this browser has already seen,
+// Remembers which hints this browser has already seen,
 // so returning players aren't stopped by the same explanations every run.
 const KEY = 'standup-survivor:seen';
 
