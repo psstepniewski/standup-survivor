@@ -1,6 +1,7 @@
 import './style.css';
 import { loadSprites } from './assets';
 import { clockLabel } from './clock';
+import { ENEMIES, INTROS } from './enemies';
 import { Game } from './game';
 import { bindPointer, drawStick } from './input';
 import { loadRecords, saveRun } from './records';
@@ -128,7 +129,22 @@ function showLevelUp() {
   }
 }
 
+function showIntro() {
+  const kind = game.introKind!;
+  const intro = INTROS[kind]!;
+  showScreen(
+    `intro${intro.boss ? ' boss' : ''}`,
+    `<p class="eyebrow">${intro.boss ? 'Boss' : 'Nowy przeciwnik'}</p>
+     <img class="intro-sprite" src="${sprite(ENEMIES[kind].sprite)}" alt="" />
+     <h2>${escapeHtml(intro.name)}</h2>
+     <p>${escapeHtml(intro.desc)}</p>
+     <p class="tip">${escapeHtml(intro.tip)}</p>`,
+    [{ label: 'Dalej', key: 'Enter', primary: true, onClick: resume }],
+  );
+}
+
 function onStateChange() {
+  if (game.state === 'intro') showIntro();
   if (game.state === 'levelup') showLevelUp();
   if (game.state === 'paused') showPause();
   if (game.state === 'over') {

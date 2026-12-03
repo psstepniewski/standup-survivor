@@ -1,24 +1,28 @@
 import { AGENDA_DAMAGE, BossBrain, drawAgenda, type Agenda } from './boss';
 import { DAY_SECONDS, Director } from './clock';
-import { Enemy, ENEMIES, separate, spawnPoint, type EnemyKind } from './enemies';
+import { Enemy, ENEMIES, INTROS, separate, spawnPoint, type EnemyKind } from './enemies';
 import { drawFloor } from './floor';
 import { Fx } from './fx';
 import { drawHud } from './hud';
 import { rand } from './math';
 import { drawPickup, type Pickup } from './pickups';
 import { Player } from './player';
+import { firstTime } from './tutorial';
 import { rollChoices, upgradeById, type UpgradeDef } from './upgrades';
 import { bodyY, Decline, Dnd, drawProjectile, retarget, type Projectile, type Weapon } from './weapons';
 
 const MAX_ENEMIES = 320;
 
-export type GameState = 'title' | 'playing' | 'paused' | 'levelup' | 'over' | 'won';
+export type GameState = 'title' | 'playing' | 'paused' | 'levelup' | 'intro' | 'over' | 'won';
 
 export class Game {
   state: GameState = 'title';
   winReason: 'fajrant' | 'boss' = 'fajrant';
   boss?: BossBrain;
   agenda: Agenda[] = [];
+  /** New enemy types waiting to be introduced. */
+  introQueue: EnemyKind[] = [];
+  introKind?: EnemyKind;
   player = new Player();
   enemies: Enemy[] = [];
   projectiles: Projectile[] = [];
@@ -49,6 +53,7 @@ export class Game {
     const p = at ?? spawnPoint(this.player.x, this.player.y, this.width, this.height);
     const e = new Enemy(kind, ENEMIES[kind], p.x, p.y, hpMul);
     this.enemies.push(e);
+    if (INTROS[kind] && firstTime(`enemy:${kind}`)) this.introQueue.push(kind);
     return e;
   }
 
@@ -194,6 +199,9 @@ export class Game {
     else if (this.state === 'playing' && this.elapsed >= DAY_SECONDS) {
       this.winReason = 'fajrant';
       this.state = 'won';
+    } else if (this.state === 'playing' && this.introQueue.length) {
+      this.introKind = this.introQueue.shift();
+      this.state = 'intro';
     } else if (this.state === 'playing') this.offerLevelUp();
 
     this.shake = Math.max(0, this.shake - dt);

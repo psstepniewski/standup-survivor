@@ -23,13 +23,48 @@ export interface EnemyDef {
 }
 
 export const ENEMIES: Record<EnemyKind, EnemyDef> = {
-  ping: { sprite: 'ping', height: 40, radius: 15, speed: 120, hp: 8, damage: 5, xp: 1, color: '#8a5ae0', noFlip: true },
+  ping: { sprite: 'ping', height: 42, radius: 15, speed: 120, hp: 8, damage: 5, xp: 1, color: '#7a3a7e', noFlip: true },
   colleague: { sprite: 'colleague', height: 62, radius: 18, speed: 165, hp: 18, damage: 9, xp: 2, color: '#f5c63c' },
   meeting: { sprite: 'meeting', height: 70, radius: 26, speed: 55, hp: 45, damage: 14, xp: 3, color: '#3f8f4f', noFlip: true },
-  ticket: { sprite: 'ticket', height: 52, radius: 22, speed: 80, hp: 34, damage: 10, xp: 2, color: '#2f6fd6' },
-  subtask: { sprite: 'ticket', height: 28, radius: 12, speed: 150, hp: 7, damage: 5, xp: 1, color: '#2f6fd6' },
+  ticket: { sprite: 'ticket', height: 66, radius: 22, speed: 80, hp: 34, damage: 10, xp: 2, color: '#0052cc', noFlip: true },
+  subtask: { sprite: 'ticket', height: 34, radius: 12, speed: 150, hp: 7, damage: 5, xp: 1, color: '#0052cc', noFlip: true },
   incident: { sprite: 'incident', height: 84, radius: 28, speed: 92, hp: 300, damage: 22, xp: 8, color: '#e8513a', elite: true },
   boss: { sprite: 'boss', height: 230, radius: 78, speed: 72, hp: 4200, damage: 30, xp: 13, color: '#f08a3c', noFlip: true },
+};
+
+/** Shown the first time each enemy type turns up. */
+export const INTROS: Partial<Record<EnemyKind, { name: string; desc: string; tip: string; boss?: boolean }>> = {
+  ping: {
+    name: 'Ping na Slacku',
+    desc: 'Mały i szybki. Przychodzi stadami, a po @channel całą chmarą.',
+    tip: 'Pojedynczy nie boli, ale tłum potrafi zjeść cały Focus.',
+  },
+  colleague: {
+    name: '„Masz chwilkę?”',
+    desc: 'Kolega z pytaniem. Biega szybciej niż reszta i nie odpuszcza.',
+    tip: 'Ucieczka rzadko działa. Lepiej go odrzucić.',
+  },
+  meeting: {
+    name: 'Spotkanie',
+    desc: 'Wolne, ale wytrzymałe. Kontakt z nim boli bardziej niż ping.',
+    tip: 'Trzymaj dystans i pozwól broniom zrobić swoje.',
+  },
+  ticket: {
+    name: 'Ticket',
+    desc: 'Po zamknięciu rozpada się na trzy szybkie subtaski.',
+    tip: 'Nie zamykaj go tuż obok siebie.',
+  },
+  incident: {
+    name: 'Incydent na produkcji',
+    desc: 'Elitarny przeciwnik z paskiem zdrowia. Od 14:00 wraca regularnie.',
+    tip: 'Twardy, ale zostawia 8 story pointów.',
+  },
+  boss: {
+    name: 'Planowanie kwartalne',
+    desc: 'Rzuca agendą na wszystkie strony i woła spotkania na „krótki sync”.',
+    tip: 'Pokonaj go, żeby wyjść wcześniej, albo po prostu dotrwaj do 17:00.',
+    boss: true,
+  },
 };
 
 export class Enemy {

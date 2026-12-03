@@ -245,3 +245,29 @@ html, body {
 @media (prefers-reduced-motion: reduce) {
   .lineup img { animation: none; }
 }
+
+.eyebrow {
+  font: 800 13px var(--body);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 0 0 6px !important;
+}
+.intro-sprite {
+  display: block;
+  height: 120px;
+  width: auto;
+  margin: 4px auto 10px;
+  animation: hop 1.4s ease-in-out infinite;
+}
+.intro.boss .intro-sprite { height: 170px; }
+.intro .tip {
+  display: inline-block;
+  margin-top: 12px !important;
+  background: rgba(54, 194, 168, 0.18);
+  border-radius: 10px;
+  padding: 6px 12px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .intro-sprite { animation: none; }
+}
