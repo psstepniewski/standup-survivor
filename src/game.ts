@@ -7,7 +7,7 @@ import { drawHud } from './hud';
 import { rand } from './math';
 import { drawPickup, type Pickup } from './pickups';
 import { Player } from './player';
-import { firstTime } from './tutorial';
+import { firstTime, seen } from './tutorial';
 import { rollChoices, upgradeById, type UpgradeDef } from './upgrades';
 import { bodyY, Decline, Dnd, drawProjectile, retarget, type Projectile, type Weapon } from './weapons';
 
@@ -23,6 +23,8 @@ export class Game {
   /** New enemy types waiting to be introduced. */
   introQueue: EnemyKind[] = [];
   introKind?: EnemyKind;
+  /** Kinds already queued this run, so each card is shown once. */
+  private queued = new Set<EnemyKind>();
   player = new Player();
   enemies: Enemy[] = [];
   projectiles: Projectile[] = [];
@@ -55,7 +57,12 @@ export class Game {
     const p = at ?? spawnPoint(this.player.x, this.player.y, this.width, this.height);
     const e = new Enemy(kind, ENEMIES[kind], p.x, p.y, hpMul);
     this.enemies.push(e);
-    if (INTROS[kind] && firstTime(`enemy:${kind}`)) this.introQueue.push(kind);
+    // only marked as seen once the card is actually on screen (see update),
+    // so a run that ends or reloads first doesn't swallow the explanation
+    if (INTROS[kind] && !seen(`enemy:${kind}`) && !this.queued.has(kind)) {
+      this.queued.add(kind);
+      this.introQueue.push(kind);
+    }
     return e;
   }
 
@@ -212,7 +219,8 @@ export class Game {
       this.winReason = 'fajrant';
       this.state = 'won';
     } else if (this.state === 'playing' && this.introQueue.length) {
-      this.introKind = this.introQueue.shift();
+      this.introKind = this.introQueue.shift()!;
+      firstTime(`enemy:${this.introKind}`);
       this.state = 'intro';
     } else if (this.state === 'playing') this.offerLevelUp();
 
